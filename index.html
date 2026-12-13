@@ -1,0 +1,85 @@
+<style>
+body {
+  background: #fff;
+  text-align: center;
+  font-family: Arial;
+}
+#stage {
+  perspective: 700px;
+  overflow: hidden;
+  touch-action: none;
+}
+#face {
+  width: 100%;
+  max-width: 450px;
+  transition: transform 0.15s;
+}
+button {
+  padding: 14px;
+  margin: 10px;
+  border-radius: 12px;
+  background: #111;
+  color: white;
+}
+</style>
+
+<input type="file" accept="image/*" id="photo">
+<button onclick="activate()">Hareket sensörünü aç</button>
+<div id="stage">
+  <img id="face">
+</div>
+<p id="status">Fotoğraf seçin</p>
+
+<script>
+const face = document.getElementById('face');
+const stage = document.getElementById('stage');
+const status = document.getElementById('status');
+
+document.getElementById('photo').onchange = e => {
+  if(e.target.files[0])
+    face.src = URL.createObjectURL(e.target.files[0]);
+};
+
+function move(x,y) {
+  x = Math.max(-25,Math.min(25,x));
+  y = Math.max(-25,Math.min(25,y));
+  face.style.transform =
+    `rotateY(${x}deg) rotateX(${-y}deg) scale(1.06)`;
+}
+
+stage.onpointermove = e => {
+  const r = stage.getBoundingClientRect();
+  move(
+    ((e.clientX-r.left)/r.width-.5)*50,
+    ((e.clientY-r.top)/r.height-.5)*50
+  );
+};
+
+stage.onpointerup = () => move(0,0);
+stage.onpointerleave = () => move(0,0);
+
+async function activate() {
+  try {
+    if(typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const p = await DeviceOrientationEvent.requestPermission();
+      if(p !== 'granted') {
+        status.textContent = 'İzin verilmedi';
+        return;
+      }
+    }
+    let b = null, g = null;
+    window.addEventListener('deviceorientation', e => {
+      if(e.beta == null || e.gamma == null) return;
+      if(b === null) {
+        b = e.beta;
+        g = e.gamma;
+      }
+      move(e.gamma-g,e.beta-b);
+      status.textContent = 'Hareket sensörü aktif';
+    });
+    status.textContent = 'Sensör verisi bekleniyor';
+  } catch(e) {
+    status.textContent = 'Sensör erişimi engellendi';
+  }
+}
+</script>
